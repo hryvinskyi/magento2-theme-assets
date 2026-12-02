@@ -118,6 +118,29 @@ The `$options` parameter supports:
 ]
 ```
 
+## Testing templates that render assets
+
+`Hryvinskyi\ThemeAssets\Test\Support\RecordingAssetRenderer` stands in for the renderer in a template's unit test.
+Render the template with it, then assert what the template asked for and where the markers landed:
+
+```php
+use Hryvinskyi\ThemeAssets\Test\Support\RecordingAssetRenderer;
+
+$renderer = new RecordingAssetRenderer();
+$html = $this->render('Vendor_Module::widget.phtml', ['asset_renderer' => $renderer]);
+
+self::assertSame('Vendor_Module::js/widget.js', $renderer->calls[0]['fileId']);
+self::assertStringContainsString('<script data-marker-file-id="Vendor_Module::js/widget.js"></script>', $html);
+```
+
+- `$calls` lists every `renderScript()` and `renderStyle()` call in order: `kind` (`script` or `style`), `fileId`,
+  `renderType`, `loadStrategy` (`null` for a style), `preload` and `options`.
+- Each call prints `<script data-marker-file-id="…"></script>` or `<style data-marker-file-id="…"></style>`, the file
+  id escaped.
+- `new RecordingAssetRenderer(true)` renders every script as an empty string, as the real renderer does when the file
+  is missing or unreadable, so a template's fallback can be tested.
+- `createAsset()` and `getContent()` throw `\LogicException`: a template asks for rendered tags only.
+
 ## Asset Content Strategies
 
 The module uses a strategy pattern for retrieving asset content with multiple fallbacks:
